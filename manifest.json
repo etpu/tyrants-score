@@ -1,0 +1,26 @@
+{
+    "name": "Tyrants Scorer",
+    "short_name": "Tyrants",
+    "start_url": "./index.html",
+    "display": "standalone",
+    "background_color": "#1a1a2e",
+    "theme_color": "#1a1a2e",
+    "orientation": "portrait",
+    "icons": [
+      {
+        "src": "icon.svg",
+        "type": "image/svg+xml",
+        "sizes": "any"
+      },
+      {
+        "src": "icon-192.png",
+        "type": "image/png",
+        "sizes": "192x192"
+      },
+      {
+        "src": "icon-512.png",
+        "type": "image/png",
+        "sizes": "512x512"
+      }
+    ]
+  }

@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Tyrants Scorer</title>
+
+    <!-- PWA Settings -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#1a1a2e">
+    <link rel="apple-touch-icon" href="icon-192.png">
+
+    <style>
+        :root {
+            --bg-color: #1a1a2e;
+            /* Deep dark purple/blue */
+            --card-bg: #16213e;
+            --accent: #e94560;
+            /* Reddish pink */
+            --accent-green: #0fdb84;
+            --text-main: #ffffff;
+            --text-muted: #a0a0a0;
+            --input-bg: #0f3460;
+            --navbar-bg: #1b1b2f;
+            --border-radius: 12px;
+            --safe-area-bottom: env(safe-area-inset-bottom);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+            padding-bottom: calc(80px + var(--safe-area-bottom));
+            /* Space for navbar */
+        }
+
+        /* Views */
+        .view {
+            display: none;
+            padding: 20px;
+            animation: fadeIn 0.2s ease-out;
+        }
+
+        .view.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(5px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        h1,
+        h2,
+        h3 {
+            color: var(--accent);
+            text-align: center;
+            margin-top: 0;
+        }
+
+        /* --- Game View --- */
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        button {
+            background-color: var(--accent);
+            color: white;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+        }
+
+        button:active {
+            transform: scale(0.96);
+        }
+
+        button.secondary {
+            background-color: var(--input-bg);
+        }
+
+        button.success {
+            background-color: var(--accent-green);
+            color: #000;
+        }
+
+        .player-card {
+            background-color: var(--card-bg);
+            border-radius: var(--border-radius);
+            padding: 15px;
+            margin-bottom: 15px;
+            border-left: 5px solid var(--accent);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+            position: relative;
+        }
+
+        .player-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .player-name {
+            font-size: 1.2rem;
+            font-weight: bold;
+            background: transparent;
+            border: none;
+            color: var(--text-main);
+            border-bottom: 1px solid var(--text-muted);
+            width: 70%;
+            padding: 5px 0;
+        }
+
+        .score-inputs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+        }
+
+        input[type="number"] {
+            background-color: var(--input-bg);
+            border: 1px solid #2a2a4a;
+            color: white;
+            padding: 8px;
+            border-radius: 8px;
+            font-size: 1rem;
+            width: 100%;
+            box-sizing: border-box;
+            -moz-appearance: textfield;
+        }
+
+        .total-score {
+            grid-column: 1 / -1;
+            margin-top: 10px;
+            text-align: right;
+            font-size: 1.4rem;
+            font-weight: bold;
+            color: var(--accent);
+        }
+
+        /* --- History View --- */
+        .history-item {
+            background-color: var(--card-bg);
+            border-radius: var(--border-radius);
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+
+        .history-date {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-bottom: 5px;
+        }
+
+        .history-winner {
+            font-weight: bold;
+            color: #ffd700;
+        }
+
+        .history-details {
+            margin-top: 10px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            padding-top: 5px;
+        }
+
+        .history-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.9rem;
+            margin-top: 3px;
+        }
+
+        /* --- Stats View --- */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-box {
+            background: var(--card-bg);
+            padding: 15px;
+            border-radius: 12px;
+            text-align: center;
+        }
+
+        .stat-val {
+            font-size: 2rem;
+            font-weight: bold;
+            color: var(--accent);
+        }
+
+        .stat-label {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+        th {
+            text-align: left;
+            opacity: 0.7;
+            padding-bottom: 10px;
+            font-size: 0.8rem;
+        }
+
+        td {
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        /* --- Navigation Bar --- */
+        .navbar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background-color: var(--navbar-bg);
+            display: flex;
+            justify-content: space-around;
+            padding: 10px 0 calc(10px + var(--safe-area-bottom)) 0;
+            box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.3);
+            z-index: 100;
+        }
+
+        .nav-item {
+            color: var(--text-muted);
+            text-align: center;
+            flex: 1;
+            font-size: 0.7rem;
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+
+        .nav-item.active {
+            color: var(--accent);
+        }
+
+        .nav-icon {
+            font-size: 1.5rem;
+            display: block;
+            margin-bottom: 2px;
+        }
+
+        /* Responsive */
+        @media (min-width: 600px) {
+            body {
+                max-width: 600px;
+                margin: 0 auto;
+                box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+                min-height: 100vh;
+            }
+
+            .navbar {
+                max-width: 600px;
+                left: 50%;
+                transform: translateX(-50%);
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- VIEW 1: NEW GAME -->
+    <div id="view-game" class="view active">
+        <h1>⚔️ Новая Игра</h1>
+        <div class="controls">
+            <button onclick="addPlayer()" class="secondary">+ Игрок</button>
+            <button onclick="finishGame()" class="success">🏁 Завершить</button>
+        </div>
+        <div id="players-container"></div>
+    </div>
+
+    <!-- VIEW 2: HISTORY -->
+    <div id="view-history" class="view">
+        <h1>📜 История Игр</h1>
+        <div id="history-container">
+            <p style="text-align:center; color:gray">Истории пока нет</p>
+        </div>
+        <button onclick="clearHistory()" style="width:100%; margin-top:20px; background:#4a2a2a">Очистить
+            историю</button>
+    </div>
+
+    <!-- VIEW 3: STATS -->
+    <div id="view-stats" class="view">
+        <h1>📊 Статистика</h1>
+        <div class="stats-grid">
+            <div class="stat-box">
+                <div class="stat-val" id="total-games">0</div>
+                <div class="stat-label">Игр сыграно</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-val" id="top-score">0</div>
+                <div class="stat-label">Рекорд очков</div>
+            </div>
+        </div>
+        <h3>Топ Игроков (по победам)</h3>
+        <table id="stats-table">
+            <thead>
+                <tr>
+                    <th>Игрок</th>
+                    <th style="text-align:right">Побед</th>
+                    <th style="text-align:right">Игр</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+
+    <!-- NAVBAR -->
+    <div class="navbar">
+        <div class="nav-item active" onclick="switchTab('view-game', this)">
+            <span class="nav-icon">⚔️</span>
+            Игра
+        </div>
+        <div class="nav-item" onclick="switchTab('view-history', this)">
+            <span class="nav-icon">📜</span>
+            История
+        </div>
+        <div class="nav-item" onclick="switchTab('view-stats', this)">
+            <span class="nav-icon">📊</span>
+            Статы
+        </div>
+    </div>
+
+    <script>
+        const container = document.getElementById('players-container');
+        let playerCount = 0;
+        let gameHistory = JSON.parse(localStorage.getItem('tyrants_history')) || [];
+
+        // Scoring Logic
+        const weights = {
+            vpTokens: 1, deckValue: 1, innerCircle: 1, trophies: 1, sites: 2, totalControl: 2
+        };
+
+        // --- Core Functions ---
+
+        function createPlayerCard(index) {
+            const div = document.createElement('div');
+            div.className = 'player-card';
+            div.id = `player-${index}`;
+            div.innerHTML = `
+                <div class="player-header">
+                    <input type="text" class="player-name" placeholder="Имя" value="Игрок ${index + 1}" onchange="saveCurrentState()">
+                    <button style="background:none; border:none; color:#ff5555; font-size:1.2rem" onclick="removePlayer(${index})">✕</button>
+                </div>
+                <div class="score-inputs">
+                    <div class="input-group"> <label>Жетоны</label> <input type="number" class="score-input vpTokens" placeholder="0" oninput="calculateScore(${index})"> </div>
+                    <div class="input-group"> <label>Колода</label> <input type="number" class="score-input deckValue" placeholder="0" oninput="calculateScore(${index})"> </div>
+                    <div class="input-group"> <label>Внутр. круг</label> <input type="number" class="score-input innerCircle" placeholder="0" oninput="calculateScore(${index})"> </div>
+                    <div class="input-group"> <label>Трофеи</label> <input type="number" class="score-input trophies" placeholder="0" oninput="calculateScore(${index})"> </div>
+                    <div class="input-group"> <label>Сайты</label> <input type="number" class="score-input sites" placeholder="0" oninput="calculateScore(${index})"> </div>
+                    <div class="input-group"> <label>Контроль</label> <input type="number" class="score-input totalControl" placeholder="0" oninput="calculateScore(${index})"> </div>
+                    
+                    <div class="total-score">Итог: <span id="score-${index}">0</span></div>
+                </div>
+            `;
+            return div;
+        }
+
+        function addPlayer() {
+            if (container.children.length >= 6) return;
+            playerCount++;
+            container.appendChild(createPlayerCard(playerCount - 1));
+        }
+
+        function removePlayer(index) {
+            const card = document.getElementById(`player-${index}`);
+            if (card) card.remove();
+        }
+
+        function calculateScore(index) {
+            const card = document.getElementById(`player-${index}`);
+            if (!card) return 0;
+            const inputs = card.querySelectorAll('.score-input');
+            let total = 0;
+            inputs.forEach(input => {
+                const val = parseInt(input.value) || 0;
+                let multiplier = 1;
+                for (const key in weights) { if (input.classList.contains(key)) multiplier = weights[key]; }
+                total += val * multiplier;
+            });
+            document.getElementById(`score-${index}`).innerText = total;
+            return total;
+        }
+
+        function getGameResults() {
+            const cards = document.querySelectorAll('.player-card');
+            const results = [];
+            cards.forEach(card => {
+                const name = card.querySelector('.player-name').value;
+                const score = parseInt(card.querySelector('.total-score span').innerText) || 0;
+                results.push({ name, score });
+            });
+            results.sort((a, b) => b.score - a.score);
+            return results;
+        }
+
+        function finishGame() {
+            const results = getGameResults();
+            if (results.length === 0) return;
+
+            const confirmFinish = confirm(`Завершить игру?\nПобедитель: ${results[0].name} (${results[0].score})`);
+            if (confirmFinish) {
+                const gameRecord = {
+                    date: new Date().toISOString(),
+                    results: results
+                };
+                gameHistory.unshift(gameRecord); // Add to beginning
+                localStorage.setItem('tyrants_history', JSON.stringify(gameHistory));
+
+                // Clear inputs
+                document.querySelectorAll('input[type="number"]').forEach(i => i.value = '');
+                document.querySelectorAll('.total-score span').forEach(s => s.innerText = '0');
+
+                updateHistoryUI();
+                updateStatsUI();
+                alert('Игра сохранена в Историю!');
+            }
+        }
+
+        // --- UI Logic ---
+
+        function switchTab(viewId, navEl) {
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+            document.getElementById(viewId).classList.add('active');
+
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            navEl.classList.add('active');
+
+            if (viewId === 'view-history') updateHistoryUI();
+            if (viewId === 'view-stats') updateStatsUI();
+        }
+
+        function updateHistoryUI() {
+            const container = document.getElementById('history-container');
+            if (gameHistory.length === 0) {
+                container.innerHTML = '<p style="text-align:center; color:gray">Истории пока нет</p>';
+                return;
+            }
+
+            container.innerHTML = gameHistory.map(game => {
+                const date = new Date(game.date).toLocaleDateString() + ' ' + new Date(game.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                const winner = game.results[0];
+                const others = game.results.slice(1).map(p => `${p.name}: ${p.score}`).join(', ');
+
+                return `
+                    <div class="history-item">
+                        <div class="history-date">${date}</div>
+                        <div class="history-winner">🏆 ${winner.name} (${winner.score})</div>
+                        <div class="history-details">
+                            ${game.results.map(r =>
+                    `<div class="history-row"><span>${r.name}</span><span>${r.score}</span></div>`
+                ).join('')}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function updateStatsUI() {
+            const totalGames = gameHistory.length;
+            let maxScore = 0;
+            const playerStats = {}; // {name: {games:0, wins:0}}
+
+            gameHistory.forEach(game => {
+                const winnerName = game.results[0].name;
+
+                game.results.forEach((p, index) => {
+                    if (!playerStats[p.name]) playerStats[p.name] = { games: 0, wins: 0 };
+                    playerStats[p.name].games++;
+                    if (index === 0) playerStats[p.name].wins++;
+                    if (p.score > maxScore) maxScore = p.score;
+                });
+            });
+
+            document.getElementById('total-games').innerText = totalGames;
+            document.getElementById('top-score').innerText = maxScore;
+
+            // Sort players by wins
+            const sortedPlayers = Object.entries(playerStats)
+                .map(([name, stat]) => ({ name, ...stat }))
+                .sort((a, b) => b.wins - a.wins);
+
+            const tbody = document.querySelector('#stats-table tbody');
+            tbody.innerHTML = sortedPlayers.map(p => `
+                <tr>
+                    <td>${p.name}</td>
+                    <td style="text-align:right">${p.wins}</td>
+                    <td style="text-align:right">${p.games}</td>
+                </tr>
+            `).join('');
+        }
+
+        function clearHistory() {
+            if (confirm("Удалить всю историю игр?")) {
+                localStorage.removeItem('tyrants_history');
+                gameHistory = [];
+                updateHistoryUI();
+                updateStatsUI();
+            }
+        }
+
+        function saveCurrentState() {
+            // Optional: save partial game state if needed, keeping it simple for now
+        }
+
+        // Init
+        // Restore last players logic could be here, but let's start fresh
+        if (container.children.length === 0) {
+            addPlayer();
+            addPlayer();
+        }
+
+        // Service Worker Registration
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('./sw.js')
+                .then(reg => console.log('SW Registered', reg))
+                .catch(err => console.log('SW Failed', err));
+        }
+    </script>
+</body>
+
+</html>
